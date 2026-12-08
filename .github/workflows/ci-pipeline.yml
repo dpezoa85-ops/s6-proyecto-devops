@@ -33,7 +33,7 @@ jobs:
 
       - name: Test - Ejecutar pruebas unitarias y de endpoints (/health y /api/documentos)
         run: |
-          pytest -v api/tests/test_app.py
+          PYTHONPATH=. pytest -v api/tests/test_app.py
 
       - name: Validar configuracion declarativa compose.yaml
         run: |
