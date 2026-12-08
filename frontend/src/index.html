@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalogo Documental - Unidad Administrativa</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #f4f6f8; color: #1f2937; }
+    .card { max-width: 820px; margin: auto; background: #fff; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .estado { padding: .6rem 1rem; border-radius: 6px; background: #ecfdf5; color: #065f46; font-weight: bold; margin-bottom: 1rem; }
+    .controles { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    select, button { padding: .5rem .8rem; border-radius: 6px; border: 1px solid #cbd5e1; cursor: pointer; }
+    button { background: #1d4ed8; color: #fff; border: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+    th, td { text-align: left; padding: .65rem; border-bottom: 1px solid #e5e7eb; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Unidad Administrativa — Catalogo de Documentos</h1>
+    <div id="estado" class="estado">Comprobando estado del servicio...</div>
+    <div class="controles">
+      <label for="categoria">Categoria:</label>
+      <select id="categoria">
+        <option value="">Todas</option>
+        <option value="Procedimientos">Procedimientos</option>
+        <option value="Politicas">Politicas</option>
+        <option value="Formularios">Formularios</option>
+        <option value="Circulares">Circulares</option>
+      </select>
+      <button id="btnFiltrar" type="button">Consultar</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Codigo</th>
+          <th>Documento</th>
+          <th>Categoria</th>
+          <th>Vigencia</th>
+        </tr>
+      </thead>
+      <tbody id="tablaDocs"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function comprobarSalud() {
+      const el = document.getElementById("estado");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error("Estado no disponible");
+        const data = await res.json();
+        el.textContent = `Estado del servicio: ${data.status.toUpperCase()} (${data.service})`;
+      } catch (err) {
+        el.textContent = "Estado del servicio: NO DISPONIBLE";
+        el.style.background = "#fef2f2";
+        el.style.color = "#991b1b";
+      }
+    }
+
+    async function cargarDocumentos() {
+      const cat = document.getElementById("categoria").value;
+      const url = cat ? `/api/documentos?categoria=${encodeURIComponent(cat)}` : "/api/documentos";
+      const res = await fetch(url);
+      const data = await res.json();
+      const tbody = document.getElementById("tablaDocs");
+      tbody.innerHTML = "";
+      data.documentos.forEach((doc) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${doc.codigo}</td><td>${doc.titulo}</td><td>${doc.categoria}</td><td>${doc.vigencia}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("btnFiltrar").addEventListener("click", cargarDocumentos);
+    comprobarSalud();
+    cargarDocumentos();
+  </script>
+</body>
+</html>

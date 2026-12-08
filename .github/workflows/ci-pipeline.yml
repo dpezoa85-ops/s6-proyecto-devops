@@ -1,0 +1,46 @@
+name: CI Pipeline Unidad Administrativa
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci-build-test-validate-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias de prueba y API
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api/requirements.txt
+
+      - name: Build - Validar compilacion Python y estructura frontend
+        run: |
+          python -m py_compile api/src/app.py api/tests/test_app.py
+          test -f frontend/src/index.html
+          test -f frontend/Dockerfile
+          test -f api/Dockerfile
+
+      - name: Test - Ejecutar pruebas unitarias y de endpoints (/health y /api/documentos)
+        run: |
+          pytest -v api/tests/test_app.py
+
+      - name: Validar configuracion declarativa compose.yaml
+        run: |
+          docker compose -f compose.yaml config > /dev/null
+          echo "Configuracion compose.yaml validada correctamente."
+
+      - name: Deploy simulado (entorno controlado sin publicacion externa)
+        run: |
+          echo "Simulacion de despliegue controlada para servicios 'frontend' y 'api' en red 'app_net'."
+          echo "Comando de referencia local: docker compose up -d --build"

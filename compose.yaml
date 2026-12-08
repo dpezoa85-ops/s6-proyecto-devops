@@ -1,0 +1,57 @@
+# Definicion declarativa de servicios para el catalogo documental
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: unidad_adm_api
+    # Puerto interno 5000 sin exponer al host
+    expose:
+      - "5000"
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      API_PORT: ${API_PORT:-5000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - api_data:/app/data
+    networks:
+      - app_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: unidad_adm_frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    environment:
+      CATALOG_TITLE: ${CATALOG_TITLE:-Catalogo Documental - Unidad Administrativa}
+    volumes:
+      - frontend_logs:/var/log/nginx
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - app_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  api_data:
+  frontend_logs:
